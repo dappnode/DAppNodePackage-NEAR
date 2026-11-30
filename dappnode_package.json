@@ -40,6 +40,17 @@
   },
   "mainService": "near",
   "name": "near.dnp.dappnode.eth",
+  "nodes": {
+    "near": {
+      "role": "node",
+      "network": "near",
+      "probe": {
+        "kind": "status-report",
+        "maxHeadAgeSeconds": 120
+      },
+      "report": "healthcheck"
+    }
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/dappnode/DAppNodePackage-NEAR.git"
