@@ -6,14 +6,38 @@ FULL_ACCOUNT_ID="$ACCOUNT_ID.$STAKING_CONTRACT_NAME"
 NEARD_FLAGS=${NEAR_HOME:+--home="$NEAR_HOME"}
 mkdir -p $NEAR_HOME/data
 
+# Read by the healthcheck (node-status) to report the work done here before neard serves its RPC
+NODE_STATUS_DIR=/tmp/node-status
+PRE_START_MARKER="${NODE_STATUS_DIR}/pre-start"
+
+# A marker left by a container that was stopped mid-step must not outlive that run
+rm -f "${PRE_START_MARKER}" "${PRE_START_MARKER}.tmp"
+
+# Records the step this script runs, atomically. The PID of this script vouches for the marker:
+# the healthcheck ignores it once this process is gone or has become neard.
+# Arguments: phase
+mark_pre_start() {
+    mkdir -p "${NODE_STATUS_DIR}" &&
+        printf 'pid=%s\nphase=%s\nprogress=\n' "$$" "$1" >"${PRE_START_MARKER}.tmp" &&
+        mv -f "${PRE_START_MARKER}.tmp" "${PRE_START_MARKER}"
+}
+
+clear_pre_start() {
+    rm -f "${PRE_START_MARKER}" "${PRE_START_MARKER}.tmp"
+}
+
 if [ ! -f ${NEAR_HOME}/node_key.json ]; then
     echo "Initializing node, this can take a while..."
     cmd="neard $NEARD_FLAGS init --chain-id=${CHAIN_ID} ${FULL_ACCOUNT_ID:+--account-id=$FULL_ACCOUNT_ID} --download-genesis --download-config $CONFIG_TYPE"
+    mark_pre_start "Initializing node"
     $cmd
+    clear_pre_start
 fi
 if [ "$DOWNLOAD_SNAPSHOT" = "true" ] && [ ! -f "${NEAR_HOME}/data/CURRENT" ]; then
+    mark_pre_start "Downloading snapshot"
     curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/fastnear/static/refs/heads/main/down_rclone.sh \
          | THREADS=16 DATA_PATH="$NEAR_HOME/data" CHAIN_ID="$CHAIN_ID" RPC_TYPE="fast-rpc" bash
+    clear_pre_start
 fi
 
 if [ -n "$ACCOUNT_ID" ] && [ -n "$VALIDATOR_PUBLIC_KEY" ] && [ -n "$VALIDATOR_SECRET_KEY" ]
