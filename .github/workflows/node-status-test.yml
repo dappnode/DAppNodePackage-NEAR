@@ -1,0 +1,28 @@
+name: Node status test
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  node-status:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: dappnode/staker-package-scripts
+          ref: v0.1.3
+          path: staker-package-scripts
+
+      - name: Test with dash
+        run: NODE_STATUS_TOOLS=staker-package-scripts/scripts/node_status_tools.sh sh test/node_status_test.sh
+
+      - name: Test with the shell of the image (dash on Ubuntu 22.04, like nearprotocol/nearcore)
+        run: >
+          docker run --rm -v "$PWD:/work" -w /work ubuntu:22.04 sh -c
+          "apt-get update -qq && apt-get install -y -qq jq >/dev/null &&
+          NODE_STATUS_TOOLS=staker-package-scripts/scripts/node_status_tools.sh sh test/node_status_test.sh"

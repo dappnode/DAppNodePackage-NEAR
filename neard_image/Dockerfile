@@ -17,6 +17,9 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive DEBCONF_NONINTERACTIVE_SEEN
 RUN curl https://rclone.org/install.sh | bash
 
 COPY start_near.sh /usr/local/bin/
+COPY node-status.sh /usr/local/bin/node-status
+ADD https://github.com/dappnode/staker-package-scripts/releases/download/v0.1.3/node_status_tools.sh /etc/profile.d/node_status_tools.sh
+RUN chmod 755 /usr/local/bin/node-status && chmod 644 /etc/profile.d/node_status_tools.sh
 # COPY start_api.sh /usr/local/bin/
 # COPY nginx.conf /etc/nginx/
 COPY supervisord.conf /etc/supervisord/
